@@ -7,7 +7,7 @@
     <div class="welcome-banner">
         <div>
             <p class="eyebrow">DASHBOARD ADMINISTRATOR</p>
-            <h1>Selamat datang, {{ auth()->user()->id_user }}.</h1>
+            <h1>Selamat datang</h1>
             <p>Kelola akses dan pantau laporan RSIA Restu Ibu dari halaman ini.</p>
         </div>
         <div class="welcome-decoration" aria-hidden="true">
@@ -22,21 +22,27 @@
                 <h2>Akses laporan</h2>
             </div>
         </div>
-        <a class="report-card" href="{{ route('reports.referrers') }}">
-            <span class="report-card-icon" aria-hidden="true">01</span>
-            <span class="report-card-copy">
-                <strong>Laporan Rujukan BPJS</strong>
-                <small>Kelola dan lihat data rujukan pasien</small>
-            </span>
-            <span class="report-card-arrow" aria-hidden="true">&rarr;</span>
-        </a>
-        <a class="report-card" href="{{ route('reports.kunjungan-rajal') }}">
-            <span class="report-card-icon" aria-hidden="true">02</span>
-            <span class="report-card-copy">
-                <strong>Laporan Kunjungan Rawat Jalan</strong>
-                <small>Lihat data kunjungan pasien rawat jalan</small>
-            </span>
-            <span class="report-card-arrow" aria-hidden="true">&rarr;</span>
-        </a>
+        <div class="dashboard-stat-grid">
+            <article class="dashboard-stat-card dashboard-stat-total">
+                <span class="dashboard-stat-label">Total Kunjungan</span>
+                <strong class="dashboard-stat-value">{{ number_format($totalVisits, 0, ',', '.') }}</strong>
+                <span class="dashboard-stat-caption">Seluruh registrasi pasien</span>
+            </article>
+            <a class="dashboard-stat-card" href="{{ route('reports.kunjungan-rajal') }}">
+                <span class="dashboard-stat-label">Rawat Jalan</span>
+                <strong class="dashboard-stat-value">{{ number_format($visitCounts['Ralan'] ?? 0, 0, ',', '.') }}</strong>
+                <span class="dashboard-stat-caption">Lihat laporan kunjungan <span aria-hidden="true">&rarr;</span></span>
+            </a>
+            <a class="dashboard-stat-card" href="{{ route('reports.kunjungan-ranap') }}">
+                <span class="dashboard-stat-label">Rawat Inap</span>
+                <strong class="dashboard-stat-value">{{ number_format($visitCounts['Ranap'] ?? 0, 0, ',', '.') }}</strong>
+                <span class="dashboard-stat-caption">Lihat laporan kunjungan <span aria-hidden="true">&rarr;</span></span>
+            </a>
+            <a class="dashboard-stat-card" href="{{ route('reports.referrers') }}">
+                <span class="dashboard-stat-label">Rujukan BPJS</span>
+                <strong class="dashboard-stat-value">{{ number_format($totalReferrals, 0, ',', '.') }}</strong>
+                <span class="dashboard-stat-caption">Lihat laporan rujukan <span aria-hidden="true">&rarr;</span></span>
+            </a>
+        </div>
     </section>
 @endsection

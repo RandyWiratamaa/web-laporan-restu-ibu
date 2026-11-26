@@ -28,19 +28,62 @@ class ExampleTest extends TestCase
 
     public function test_dashboard_displays_the_authenticated_user_id(): void
     {
+        Schema::dropIfExists('rujuk_masuk');
+        Schema::dropIfExists('reg_periksa');
+        Schema::dropIfExists('pasien');
+
+        Schema::create('pasien', function (Blueprint $table): void {
+            $table->string('no_rkm_medis');
+        });
+        Schema::create('reg_periksa', function (Blueprint $table): void {
+            $table->string('no_rkm_medis');
+            $table->string('no_rawat');
+            $table->string('status_lanjut');
+        });
+        Schema::create('rujuk_masuk', function (Blueprint $table): void {
+            $table->string('no_rawat');
+        });
+
+        DB::table('pasien')->insert([
+            ['no_rkm_medis' => 'RM-001'],
+            ['no_rkm_medis' => 'RM-002'],
+        ]);
+        DB::table('reg_periksa')->insert([
+            ['no_rkm_medis' => 'RM-001', 'no_rawat' => 'R-001', 'status_lanjut' => 'Ralan'],
+            ['no_rkm_medis' => 'RM-001', 'no_rawat' => 'R-002', 'status_lanjut' => 'Ranap'],
+            ['no_rkm_medis' => 'RM-002', 'no_rawat' => 'R-003', 'status_lanjut' => 'Ralan'],
+        ]);
+        DB::table('rujuk_masuk')->insert([
+            ['no_rawat' => 'R-001'],
+        ]);
+
         $user = new User;
         $user->setAttribute('id_user', 'example-user');
 
-        $this->actingAs($user)
+        $page = $this->actingAs($user)
             ->get('/dashboard')
             ->assertOk()
             ->assertSee('example-user')
             ->assertSee('Dashboard Administrator')
+            ->assertSee('Total Kunjungan')
+            ->assertSee('Rawat Jalan')
+            ->assertSee('Rawat Inap')
+            ->assertSee('Rujukan BPJS')
             ->assertSee(route('reports.referrers'), false)
-            ->assertSee(route('reports.kunjungan-rajal'), false);
+            ->assertSee(route('reports.kunjungan-rajal'), false)
+            ->assertSee(route('reports.kunjungan-ranap'), false);
+
+        $content = $page->getContent();
+        $this->assertSame(1, substr_count($content, '<strong class="dashboard-stat-value">3</strong>'));
+        $this->assertSame(1, substr_count($content, '<strong class="dashboard-stat-value">2</strong>'));
+        $this->assertSame(2, substr_count($content, '<strong class="dashboard-stat-value">1</strong>'));
+
+        Schema::dropIfExists('rujuk_masuk');
+        Schema::dropIfExists('reg_periksa');
+        Schema::dropIfExists('pasien');
     }
 
-    public function test_referrer_report_renders_joined_data_in_a_seven_column_table(): void
+    public function test_referrer_report_renders_and_filters_joined_data(): void
     {
         Schema::dropIfExists('rujuk_masuk');
         Schema::dropIfExists('reg_periksa');
@@ -55,6 +98,7 @@ class ExampleTest extends TestCase
             $table->string('no_rkm_medis');
             $table->string('no_rawat');
             $table->date('tgl_registrasi');
+            $table->string('status_lanjut');
         });
 
         Schema::create('rujuk_masuk', function (Blueprint $table): void {
@@ -68,8 +112,8 @@ class ExampleTest extends TestCase
             ['no_rkm_medis' => 'RM-002', 'nm_pasien' => 'Pasien Dua'],
         ]);
         DB::table('reg_periksa')->insert([
-            ['no_rkm_medis' => 'RM-002', 'no_rawat' => 'R-002', 'tgl_registrasi' => '2025-02-01'],
-            ['no_rkm_medis' => 'RM-001', 'no_rawat' => 'R-001', 'tgl_registrasi' => '2025-01-15'],
+            ['no_rkm_medis' => 'RM-002', 'no_rawat' => 'R-002', 'tgl_registrasi' => '2025-02-01', 'status_lanjut' => 'Ranap'],
+            ['no_rkm_medis' => 'RM-001', 'no_rawat' => 'R-001', 'tgl_registrasi' => '2025-01-15', 'status_lanjut' => 'Ralan'],
         ]);
         DB::table('rujuk_masuk')->insert([
             ['no_rawat' => 'R-002', 'perujuk' => 'Klinik B', 'tgl_rujuk' => '2025-02-10'],
@@ -88,12 +132,14 @@ class ExampleTest extends TestCase
             ->assertSee('Klinik A')
             ->assertSee('Klinik B')
             ->assertSee('Tanggal Registrasi')
-            ->assertSee('Tanggal Rujukan')
+            ->assertSee('Status Lanjut')
             ->assertSee('Semua perujuk')
+            ->assertSee('Semua status lanjut')
+            ->assertDontSee('tgl_rujuk_dari')
             ->assertSee(route('reports.referrers.pdf'), false)
             ->assertDontSee('data-ajax-url', false);
 
-        $this->assertSame(7, preg_match_all('/<th\b/', $content));
+        $this->assertSame(8, preg_match_all('/<th\b/', $content));
         $this->assertSame(2, substr_count($content, 'RM-001'));
         $this->assertLessThan(strpos($content, 'R-002</td>'), strpos($content, 'R-001</td>'));
 
@@ -108,13 +154,18 @@ class ExampleTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('reports.referrers', [
-                'tgl_rujuk_dari' => '2025-02-01',
-                'tgl_rujuk_sampai' => '2025-02-28',
                 'perujuk' => 'Klinik B',
+                'status_lanjut' => 'Ranap',
             ]))
             ->assertOk()
             ->assertSee('Pasien Dua')
             ->assertDontSee('Pasien Satu');
+
+        $this->actingAs($user)
+            ->get(route('reports.referrers', ['status_lanjut' => 'Ralan']))
+            ->assertOk()
+            ->assertSee('Pasien Satu')
+            ->assertDontSee('Pasien Dua');
 
         $this->actingAs($user)
             ->get(route('reports.referrers', [

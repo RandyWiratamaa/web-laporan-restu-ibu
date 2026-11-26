@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Reports\ReferrerReportController;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -14,7 +15,20 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', fn () => view('dashboard'))->name('dashboard');
+    Route::get('/dashboard', function () {
+        $visitCounts = DB::table('reg_periksa')
+            ->selectRaw('status_lanjut, COUNT(*) as total')
+            ->whereIn('status_lanjut', ['Ralan', 'Ranap'])
+            ->groupBy('status_lanjut')
+            ->pluck('total', 'status_lanjut');
+        $totalVisits = DB::table('reg_periksa')->count();
+        $totalReferrals = DB::table('pasien')
+            ->join('reg_periksa', 'pasien.no_rkm_medis', '=', 'reg_periksa.no_rkm_medis')
+            ->join('rujuk_masuk', 'reg_periksa.no_rawat', '=', 'rujuk_masuk.no_rawat')
+            ->count();
+
+        return view('dashboard', compact('visitCounts', 'totalVisits', 'totalReferrals'));
+    })->name('dashboard');
     // Laporan Rujukan BPJS
     Route::get('/laporan-perujuk', [ReferrerReportController::class, 'index'])
         ->name('reports.referrers');

@@ -51,28 +51,6 @@
                 </div>
             </fieldset>
 
-            <fieldset class="filter-fieldset">
-                <legend>Tanggal Rujukan</legend>
-                <div class="filter-date-inputs">
-                    <label class="filter-control">
-                        <span>Dari</span>
-                        <input
-                            type="date"
-                            name="tgl_rujuk_dari"
-                            value="{{ old('tgl_rujuk_dari', request('tgl_rujuk_dari')) }}"
-                        >
-                    </label>
-                    <label class="filter-control">
-                        <span>Sampai</span>
-                        <input
-                            type="date"
-                            name="tgl_rujuk_sampai"
-                            value="{{ old('tgl_rujuk_sampai', request('tgl_rujuk_sampai')) }}"
-                        >
-                    </label>
-                </div>
-            </fieldset>
-
             <label class="filter-control filter-referrer">
                 <span>Perujuk</span>
                 <select name="perujuk">
@@ -80,6 +58,24 @@
                     @foreach ($perujukOptions as $perujuk)
                         <option value="{{ $perujuk }}" @selected(old('perujuk', request('perujuk')) === $perujuk)>
                             {{ $perujuk }}
+                        </option>
+                    @endforeach
+                </select>
+            </label>
+
+            <label class="filter-control">
+                <span>Jenis Rawat</span>
+                <select name="status_lanjut">
+                    <option value="">Semua Jenis Rawat</option>
+                    @foreach ($statusLanjutOptions as $statusLanjut)
+                        <option value="{{ $statusLanjut }}" @selected(old('status_lanjut', request('status_lanjut')) === $statusLanjut)>
+                            @if ($statusLanjut === 'Ralan')
+                                Rawat Jalan
+                            @elseif ($statusLanjut === 'Ranap')
+                                Rawat Inap
+                            @else
+                                {{ $statusLanjut }}
+                            @endif
                         </option>
                     @endforeach
                 </select>
@@ -116,6 +112,7 @@
                             <th scope="col">Nama Pasien</th>
                             <th scope="col">No. RM Registrasi</th>
                             <th scope="col">No. Rawat</th>
+                            <th scope="col">Jenis Rawat</th>
                             <th scope="col">Perujuk</th>
                             <th scope="col">Aksi</th>
                         </tr>
@@ -128,6 +125,15 @@
                                 <td class="table-patient-name">{{ $report->nm_pasien }}</td>
                                 <td class="table-mono">{{ $report->no_rkm_medis_registrasi }}</td>
                                 <td class="table-mono">{{ $report->no_rawat }}</td>
+                                <td class="table-mono">
+                                    @if ($report->status_lanjut === 'Ralan')
+                                        Rawat Jalan
+                                    @elseif ($report->status_lanjut === 'Ranap')
+                                        Rawat Inap
+                                    @else
+                                        {{ $report->status_lanjut }}
+                                    @endif
+                                </td>
                                 <td>{{ $report->perujuk }}</td>
                                 <td>
                                     <button

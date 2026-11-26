@@ -28,8 +28,8 @@
         </section>
         
         <section class="login-form-panel">
-            <img src="{{ asset('images/logo panjang.png') }}" alt="Logo" height="150" float="left">
             <div class="login-form-wrap">
+                <img class="login-logo" src="{{ asset('images/logo panjang.png') }}" alt="RSIA Restu Ibu">
                 <div class="mobile-brand brand">
                     <span>Laporan Perujuk</span>
                 </div>

@@ -30,7 +30,14 @@ class ReferrerReportController extends Controller
             ->orderBy('perujuk')
             ->pluck('perujuk');
 
-        return view('reports.referrers', compact('reports', 'perujukOptions'));
+        $statusLanjutOptions = DB::table('reg_periksa')
+            ->whereNotNull('status_lanjut')
+            ->where('status_lanjut', '<>', '')
+            ->distinct()
+            ->orderBy('status_lanjut')
+            ->pluck('status_lanjut');
+
+        return view('reports.referrers', compact('reports', 'perujukOptions', 'statusLanjutOptions'));
     }
 
     public function exportPdf(Request $request): Response
@@ -63,17 +70,11 @@ class ReferrerReportController extends Controller
             $registrationEndRules[] = 'after_or_equal:tgl_registrasi_dari';
         }
 
-        $referralEndRules = ['nullable', 'date_format:Y-m-d'];
-        if ($request->filled('tgl_rujuk_dari')) {
-            $referralEndRules[] = 'after_or_equal:tgl_rujuk_dari';
-        }
-
         return $request->validate([
             'tgl_registrasi_dari' => [$rangeRule, 'date_format:Y-m-d'],
             'tgl_registrasi_sampai' => $registrationEndRules,
-            'tgl_rujuk_dari' => ['nullable', 'date_format:Y-m-d'],
-            'tgl_rujuk_sampai' => $referralEndRules,
             'perujuk' => ['nullable', 'string', 'max:255'],
+            'status_lanjut' => ['nullable', 'string', 'max:20'],
         ]);
     }
 
@@ -88,11 +89,18 @@ class ReferrerReportController extends Controller
                 'reg_periksa.no_rkm_medis as no_rkm_medis_registrasi',
                 'reg_periksa.no_rawat',
                 'reg_periksa.tgl_registrasi',
+                'reg_periksa.status_lanjut',
                 'rujuk_masuk.perujuk',
-            ]);
+            ])
+            ->where('rujuk_masuk.perujuk', '<>', 'RSIA RESTU IBU Padang - KOTA PADANG')
+            ->where('rujuk_masuk.perujuk', '<>', '-');
 
         if (isset($filters['perujuk']) && $filters['perujuk'] !== '') {
             $reports->where('rujuk_masuk.perujuk', $filters['perujuk']);
+        }
+
+        if (isset($filters['status_lanjut']) && $filters['status_lanjut'] !== '') {
+            $reports->where('reg_periksa.status_lanjut', $filters['status_lanjut']);
         }
 
         $this->applyDateRange(
@@ -100,12 +108,6 @@ class ReferrerReportController extends Controller
             'reg_periksa.tgl_registrasi',
             $filters['tgl_registrasi_dari'] ?? null,
             $filters['tgl_registrasi_sampai'] ?? null
-        );
-        $this->applyDateRange(
-            $reports,
-            'rujuk_masuk.tgl_rujuk',
-            $filters['tgl_rujuk_dari'] ?? null,
-            $filters['tgl_rujuk_sampai'] ?? null
         );
 
         return $reports;
