@@ -6,6 +6,53 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') - Laporan RSIA Restu Ibu</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <link rel="stylesheet" href="https://cdn.datatables.net/3.1.6/css/dataTables.tailwindcss.min.css">
+    {{-- styling datatables --}}
+    <style>
+        .dataTables_filter input {
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            padding: 0.5rem 0.75rem;
+            width: 250px;
+        }
+
+        /* DataTables v2.x */
+        .dt-search input {
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            padding: 0.5rem 0.75rem;
+        }
+
+        .dt-container .dt-paging {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            float: right;
+        }
+
+        /* Individual buttons */
+        .dt-container .dt-paging .dt-paging-button {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid #d1d5db;
+            background: #ffffff;
+            color: #374151;
+        }
+
+        /* Active page button */
+        .dt-container .dt-paging .dt-paging-button.current {
+            background: #2563eb;
+            color: #ffffff !important;
+            border-color: #2563eb;
+        }
+
+        /* Hover state */
+        .dt-container .dt-paging .dt-paging-button:hover:not(.disabled) {
+            background: #f3f4f6;
+            color: #111827 !important;
+        }
+    </style>
+
 </head>
 <body class="app-page">
     <div class="app-shell">
@@ -15,24 +62,53 @@
                 <span>Laporan RSIA Restu Ibu</span>
             </a>
 
-            <p class="sidebar-label">MENU UTAMA</p>
+            <p class="sidebar-label">MENU ADMINISTRATOR</p>
             <nav class="sidebar-nav" aria-label="Menu utama">
-                <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
+                <a
+                    class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"
+                    href="{{ route('dashboard') }}"
+                    @if (request()->routeIs('dashboard')) aria-current="page" @endif
+                >
                     <span class="nav-icon" aria-hidden="true">01</span>
                     <span>Dashboard</span>
                 </a>
-                <a class="nav-link {{ request()->routeIs('reports.referrers') ? 'active' : '' }}" href="{{ route('reports.referrers') }}">
+                <a
+                    class="nav-link {{ request()->routeIs('reports.referrers') ? 'active' : '' }}"
+                    href="{{ route('reports.referrers') }}"
+                    @if (request()->routeIs('reports.referrers')) aria-current="page" @endif
+                >
                     <span class="nav-icon" aria-hidden="true">02</span>
                     <span>Laporan Rujukan BPJS</span>
                 </a>
+                @php($isVisitReportActive = request()->routeIs('reports.kunjungan-rajal'))
+                <div class="nav-dropdown {{ $isVisitReportActive ? 'active' : '' }}">
+                    <button
+                        class="nav-link nav-dropdown-toggle"
+                        type="button"
+                        aria-expanded="{{ $isVisitReportActive ? 'true' : 'false' }}"
+                        aria-controls="visit-report-menu"
+                    >
+                        <span class="nav-icon" aria-hidden="true">03</span>
+                        <span>Laporan Kunjungan</span>
+                        <span class="nav-chevron" aria-hidden="true"></span>
+                    </button>
+                    <div class="nav-submenu" id="visit-report-menu" @if (!$isVisitReportActive) hidden @endif>
+                        <a
+                            class="nav-submenu-item"
+                            href="{{ route('reports.kunjungan-rajal') }}"
+                            @if ($isVisitReportActive) aria-current="page" @endif
+                        >Rawat Jalan</a>
+                        <a class="nav-submenu-item" href="{{ route('reports.kunjungan-ranap') }}" @if (request()->routeIs('reports.kunjungan-ranap')) aria-current="page" @endif>Rawat Inap</a>
+                    </div>
+                </div>
             </nav>
 
             <div class="sidebar-bottom">
                 <div class="user-card">
                     <span class="avatar">{{ strtoupper(substr((string) auth()->user()->id_user, 0, 1)) }}</span>
                     <span class="user-meta">
-                        <strong>Nama Pengguna</strong>
-                        <small>Pengguna</small>
+                        <strong>{{ auth()->user()->id_user }}</strong>
+                        <small>Administrator</small>
                     </span>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
@@ -51,7 +127,7 @@
                     <span></span><span></span><span></span>
                 </button>
                 <div>
-                    <p class="topbar-kicker">PORTAL LAPORAN</p>
+                    <p class="topbar-kicker">PANEL ADMINISTRATOR</p>
                     <p class="topbar-title">@yield('page_heading', 'Ringkasan')</p>
                 </div>
                 <div class="topbar-user">
@@ -73,6 +149,15 @@
         menuToggle.addEventListener('click', () => {
             const isOpen = sidebar.classList.toggle('sidebar-open');
             menuToggle.setAttribute('aria-expanded', String(isOpen));
+        });
+
+        const visitReportToggle = document.querySelector('.nav-dropdown-toggle');
+        const visitReportMenu = document.querySelector('#visit-report-menu');
+
+        visitReportToggle.addEventListener('click', () => {
+            const isExpanded = visitReportToggle.getAttribute('aria-expanded') === 'true';
+            visitReportToggle.setAttribute('aria-expanded', String(!isExpanded));
+            visitReportMenu.hidden = isExpanded;
         });
     </script>
 </body>

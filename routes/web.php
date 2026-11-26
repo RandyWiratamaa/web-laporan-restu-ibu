@@ -15,7 +15,17 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', fn () => view('dashboard'))->name('dashboard');
+    // Laporan Rujukan BPJS
     Route::get('/laporan-perujuk', [ReferrerReportController::class, 'index'])
         ->name('reports.referrers');
+    Route::get('/laporan-perujuk/export-pdf', [ReferrerReportController::class, 'exportPdf'])
+        ->name('reports.referrers.pdf');
+    //Laporan Kunjungan Rawat Jalan
+    Route::get('/laporan-kunjungan-rajal', [ReferrerReportController::class, 'kunjungan_rajal'])
+        ->name('reports.kunjungan-rajal');
+        //Laporan Kunjungan Rawat Inap
+    Route::get('/laporan-kunjungan-ranap', [ReferrerReportController::class, 'kunjungan_ranap'])
+        ->name('reports.kunjungan-ranap');
+
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 });

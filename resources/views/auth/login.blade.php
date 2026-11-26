@@ -11,24 +11,26 @@
     <main class="login-shell">
         <section class="login-art" aria-label="Informasi aplikasi">
             <a class="brand brand-light" href="{{ route('login') }}">
-                <span class="brand-mark">LP</span>
-                <span>Laporan Perujuk</span>
+                <span class="brand-mark">
+                    RI
+                </span>
+                <span>Laporan</span>
             </a>
             <div class="login-art-copy">
                 <p class="eyebrow">PORTAL LAPORAN</p>
-                <h1>Kelola laporan perujuk dengan lebih mudah.</h1>
-                <p>Masuk untuk mengakses ringkasan dan laporan perujuk Anda.</p>
+                <h1>Kelola laporan dengan lebih mudah.</h1>
+                <p>Masuk untuk mengakses ringkasan dan Kebutuhan laporan Anda.</p>
             </div>
             <div class="art-orbit orbit-one"></div>
             <div class="art-orbit orbit-two"></div>
             <div class="art-orbit orbit-three"></div>
-            <p class="art-footer">Akses internal &middot; Laporan Perujuk</p>
+            <p class="art-footer">Akses internal &middot; Laporan</p>
         </section>
-
+        
         <section class="login-form-panel">
+            <img src="{{ asset('images/logo panjang.png') }}" alt="Logo" height="150" float="left">
             <div class="login-form-wrap">
                 <div class="mobile-brand brand">
-                    <span class="brand-mark">LP</span>
                     <span>Laporan Perujuk</span>
                 </div>
                 <p class="eyebrow">SELAMAT DATANG</p>

@@ -4,10 +4,15 @@
 @section('page_heading', 'Laporan Perujuk')
 
 @section('content')
-    <div class="page-title-block">
-        <p class="eyebrow">LAPORAN</p>
-        <h1>Laporan Rujukan BPJS</h1>
-        <p>Data pasien rujukan BPJS dari kunjungan rawat jalan.</p>
+    <div class="welcome-banner">
+        <div>
+            <p class="eyebrow">DASHBOARD ADMINISTRATOR / LAPORAN RUJUKAN BPJS</p>
+            <h1>Laporan Rujukan BPJS</h1>
+            <p>Data kunjungan pasien untuk kebutuhan administrasi dan pemantauan.</p>
+        </div>
+        <div class="welcome-decoration" aria-hidden="true">
+            <span></span><span></span><span></span>
+        </div>
     </div>
 
     <form method="GET" action="{{ route('reports.referrers') }}" class="report-filter-panel">
@@ -84,6 +89,11 @@
         <div class="filter-actions">
             <a class="filter-reset" href="{{ route('reports.referrers') }}">Reset</a>
             <button class="button button-primary filter-submit" type="submit">Terapkan Filter</button>
+            <button
+                class="button button-primary filter-submit"
+                type="submit"
+                formaction="{{ route('reports.referrers.pdf') }}"
+            >Ekspor PDF</button>
         </div>
     </form>
 
