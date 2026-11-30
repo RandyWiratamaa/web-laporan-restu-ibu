@@ -105,9 +105,9 @@
 
             <div class="sidebar-bottom">
                 <div class="user-card">
-                    <span class="avatar">{{ strtoupper(substr((string) auth()->user()->id_user, 0, 1)) }}</span>
+                    <span class="avatar">{{ strtoupper(substr((string) $namaPegawai, 0, 1)) }}</span>
                     <span class="user-meta">
-                        <strong>{{ auth()->user()->id_user }}</strong>
+                        <strong>{{ $namaPegawai }}</strong>
                         <small>Administrator</small>
                     </span>
                 </div>
@@ -132,7 +132,7 @@
                 </div>
                 <div class="topbar-user">
                     <span class="status-dot"></span>
-                    <span>{{ auth()->user()->id_user }}</span>
+                    <span>{{ $namaPegawai }}</span>
                 </div>
             </header>
 

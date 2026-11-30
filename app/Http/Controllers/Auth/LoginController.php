@@ -52,6 +52,8 @@ class LoginController extends Controller
                 ->onlyInput('id_user');
         }
 
+        $request->session()->put('nik_pegawai', $credentials['id_user']);
+
         Auth::login($record);
         $request->session()->regenerate();
 

@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Reports;
 
 use App\Http\Controllers\Controller;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
-use Barryvdh\DomPDF\Facade\Pdf;
 
 class ReferrerReportController extends Controller
 {
@@ -126,83 +126,142 @@ class ReferrerReportController extends Controller
 
     public function kunjungan_rajal(Request $request): View|JsonResponse
     {
-        $filters = $request->validate([
-            'tgl_registrasi_dari' => ['nullable', 'date_format:Y-m-d'],
-            'tgl_registrasi_sampai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:tgl_registrasi_dari'],
-        ]);
+        $filters = $this->validatedKunjunganFilters($request);
 
         if ($request->ajax()) {
-            $kunjungan_rajal = DB::table('reg_periksa')
-                ->join('pasien', 'reg_periksa.no_rkm_medis', '=', 'pasien.no_rkm_medis')
-                ->join('poliklinik', 'reg_periksa.kd_poli', '=', 'poliklinik.kd_poli')
-                ->select([
-                    'reg_periksa.no_rawat',
-                    'reg_periksa.tgl_registrasi',
-                    'pasien.no_rkm_medis as no_rkm_medis_pasien',
-                    'pasien.nm_pasien',
-                    'poliklinik.nm_poli as kd_poli',
-                    'reg_periksa.stts',
-                    'reg_periksa.stts_daftar',
-                    'reg_periksa.status_lanjut',
-                    'reg_periksa.umurdaftar',
-                    'reg_periksa.sttsumur',
-                    'reg_periksa.status_poli',
-                ])
-                ->where('reg_periksa.status_lanjut', 'Ralan');
+            $kunjungan_rajal = $this->buildKunjunganQuery('Ralan', $filters);
 
             return DataTables::of($kunjungan_rajal)
-            ->addIndexColumn()
-            ->editColumn('tgl_registrasi', function ($row) {
-                return Carbon::parse($row->tgl_registrasi)->format('d M Y');
-            })
-            ->addColumn('action', function ($row) {
-                return '<a href="#" class="btn btn-sm btn-primary">View</a>';
-            })
-            ->rawColumns(['action'])
-            ->make(true);
+                ->addIndexColumn()
+                ->editColumn('tgl_registrasi', function ($row) {
+                    return Carbon::parse($row->tgl_registrasi)->format('d M Y');
+                })
+                ->addColumn('action', function ($row) {
+                    return '<a href="#" class="btn btn-sm btn-primary">View</a>';
+                })
+                ->rawColumns(['action'])
+                ->make(true);
         }
 
-        return view('reports.kunjungan-rajal');
+        $penjaminOptions = $this->kunjunganPenjaminOptions('Ralan');
+
+        return view('reports.kunjungan-rajal', compact('penjaminOptions'));
     }
 
     public function kunjungan_ranap(Request $request): View|JsonResponse
     {
-        $filters = $request->validate([
-            'tgl_registrasi_dari' => ['nullable', 'date_format:Y-m-d'],
-            'tgl_registrasi_sampai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:tgl_registrasi_dari'],
-        ]);
-                
+        $filters = $this->validatedKunjunganFilters($request);
+
         if ($request->ajax()) {
-            $kunjungan_ranap = DB::table('reg_periksa')
-                ->join('pasien', 'reg_periksa.no_rkm_medis', '=', 'pasien.no_rkm_medis')
-                ->join('poliklinik', 'reg_periksa.kd_poli', '=', 'poliklinik.kd_poli')
-                ->select([
-                    'reg_periksa.no_rawat',
-                    'reg_periksa.tgl_registrasi',
-                    'pasien.no_rkm_medis as no_rkm_medis_pasien',
-                    'pasien.nm_pasien',
-                    'poliklinik.nm_poli as kd_poli',
-                    'reg_periksa.stts',
-                    'reg_periksa.stts_daftar',
-                    'reg_periksa.status_lanjut',
-                    'reg_periksa.umurdaftar',
-                    'reg_periksa.sttsumur',
-                    'reg_periksa.status_poli',
-                ])
-                ->where('reg_periksa.status_lanjut', 'Ranap');
+            $kunjungan_ranap = $this->buildKunjunganQuery('Ranap', $filters);
 
             return DataTables::of($kunjungan_ranap)
-            ->addIndexColumn()
-            ->editColumn('tgl_registrasi', function ($row) {
-                return Carbon::parse($row->tgl_registrasi)->format('d M Y');
-            })
-            ->addColumn('action', function ($row) {
-                return '<a href="#" class="btn btn-sm btn-primary">View</a>';
-            })
-            ->rawColumns(['action'])
-            ->make(true);
+                ->addIndexColumn()
+                ->editColumn('tgl_registrasi', function ($row) {
+                    return Carbon::parse($row->tgl_registrasi)->format('d M Y');
+                })
+                ->addColumn('action', function ($row) {
+                    return '<a href="#" class="btn btn-sm btn-primary">View</a>';
+                })
+                ->rawColumns(['action'])
+                ->make(true);
         }
 
-        return view('reports.kunjungan-ranap');
+        $penjaminOptions = $this->kunjunganPenjaminOptions('Ranap');
+
+        return view('reports.kunjungan-ranap', compact('penjaminOptions'));
+    }
+
+    public function exportKunjunganRajalPdf(Request $request): Response
+    {
+        return $this->exportKunjunganPdf($request, 'Ralan');
+    }
+
+    public function exportKunjunganRanapPdf(Request $request): Response
+    {
+        return $this->exportKunjunganPdf($request, 'Ranap');
+    }
+
+    private function validatedKunjunganFilters(Request $request): array
+    {
+        return $request->validate([
+            'tgl_registrasi_dari' => ['nullable', 'date_format:Y-m-d'],
+            'tgl_registrasi_sampai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:tgl_registrasi_dari'],
+            'penjamin' => ['nullable', 'string', 'max:255'],
+        ]);
+    }
+
+    private function kunjunganPenjaminOptions(string $statusLanjut)
+    {
+        return DB::table('penjab')
+            ->join('reg_periksa', 'penjab.kd_pj', '=', 'reg_periksa.kd_pj')
+            ->where('reg_periksa.status_lanjut', $statusLanjut)
+            ->whereNotNull('png_jawab')
+            ->where('png_jawab', '<>', '')
+            ->distinct()
+            ->orderBy('png_jawab')
+            ->pluck('png_jawab');
+    }
+
+    private function buildKunjunganQuery(string $statusLanjut, array $filters): Builder
+    {
+        $query = DB::table('reg_periksa')
+            ->join('pasien', 'reg_periksa.no_rkm_medis', '=', 'pasien.no_rkm_medis')
+            ->join('poliklinik', 'reg_periksa.kd_poli', '=', 'poliklinik.kd_poli')
+            ->join('penjab', 'reg_periksa.kd_pj', '=', 'penjab.kd_pj')
+            ->select([
+                'reg_periksa.no_rawat',
+                'reg_periksa.tgl_registrasi',
+                'pasien.no_rkm_medis as no_rkm_medis_pasien',
+                'pasien.nm_pasien',
+                'poliklinik.nm_poli as kd_poli',
+                'reg_periksa.stts',
+                'reg_periksa.stts_daftar',
+                'reg_periksa.status_lanjut',
+                'reg_periksa.umurdaftar',
+                'reg_periksa.sttsumur',
+                'reg_periksa.status_poli',
+                'penjab.png_jawab as kd_pj',
+            ])
+            ->where('reg_periksa.status_lanjut', $statusLanjut);
+
+        if (! empty($filters['penjamin'])) {
+            $query->where('penjab.png_jawab', $filters['penjamin']);
+        }
+
+        $this->applyDateRange(
+            $query,
+            'reg_periksa.tgl_registrasi',
+            $filters['tgl_registrasi_dari'] ?? null,
+            $filters['tgl_registrasi_sampai'] ?? null
+        );
+
+        return $query;
+    }
+
+    private function exportKunjunganPdf(Request $request, string $statusLanjut): Response
+    {
+        $filters = $this->validatedKunjunganFilters($request);
+        $reports = $this->buildKunjunganQuery($statusLanjut, $filters)
+            ->orderBy('reg_periksa.tgl_registrasi')
+            ->orderBy('reg_periksa.no_rawat')
+            ->get();
+        $range = [
+            'from' => ! empty($filters['tgl_registrasi_dari'])
+                ? Carbon::parse($filters['tgl_registrasi_dari'])->format('d M Y')
+                : null,
+            'through' => ! empty($filters['tgl_registrasi_sampai'])
+                ? Carbon::parse($filters['tgl_registrasi_sampai'])->format('d M Y')
+                : null,
+        ];
+        $jenisRawat = $statusLanjut === 'Ralan' ? 'Rawat Jalan' : 'Rawat Inap';
+        $filename = sprintf(
+            'laporan-kunjungan-%s.pdf',
+            $statusLanjut === 'Ralan' ? 'rajal' : 'ranap'
+        );
+
+        return Pdf::loadView('reports.kunjungan-pdf', compact('reports', 'filters', 'range', 'jenisRawat'))
+            ->setPaper('a4', 'landscape')
+            ->download($filename);
     }
 }

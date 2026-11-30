@@ -15,6 +15,56 @@
         </div>
     </div>
 
+    <form method="GET" action="{{ route('reports.kunjungan-rajal') }}" class="report-filter-panel">
+        <div class="filter-panel-heading">
+            <div>
+                <p class="eyebrow">Filter Laporan</p>
+            </div>
+        </div>
+
+        @if ($errors->any())
+            <div class="filter-validation-error" role="alert">
+                {{ $errors->first() }}
+            </div>
+        @endif
+
+        <div class="report-filter-grid">
+            <fieldset class="filter-fieldset">
+                <legend>Tanggal Registrasi</legend>
+                <div class="filter-date-inputs">
+                    <label class="filter-control">
+                        <span>Dari</span>
+                        <input type="date" name="tgl_registrasi_dari" value="{{ old('tgl_registrasi_dari', request('tgl_registrasi_dari')) }}">
+                    </label>
+                    <label class="filter-control">
+                        <span>Sampai</span>
+                        <input type="date" name="tgl_registrasi_sampai" value="{{ old('tgl_registrasi_sampai', request('tgl_registrasi_sampai')) }}">
+                    </label>
+                </div>
+            </fieldset>
+
+            <label class="filter-control">
+                <span>Penjamin</span>
+                <select name="penjamin">
+                    <option value="">Semua penjamin</option>
+                    @foreach ($penjaminOptions as $penjamin)
+                        <option value="{{ $penjamin }}" @selected(old('penjamin', request('penjamin')) === $penjamin)>
+                            {{ $penjamin }}
+                        </option>
+                    @endforeach
+                </select>
+            </label>
+        </div>
+
+        <div class="filter-actions">
+            <a class="filter-reset" href="{{ route('reports.kunjungan-rajal') }}">Reset</a>
+            <button class="button button-primary filter-submit" type="submit">Terapkan Filter</button>
+            <button class="button button-primary filter-submit" type="submit" formaction="{{ route('reports.kunjungan-rajal.pdf') }}">
+                Ekspor PDF
+            </button>
+        </div>
+    </form>
+
     <section class="section-block">
         <div class="report-table-card">
             <div class="table-card-heading">
@@ -36,6 +86,7 @@
                             <th scope="col">Poli</th>
                             <th scope="col">Status Daftar</th>
                             <th scope="col">Status Poli</th>
+                            <th scope="col">Penjamin</th>
                             <th scope="col">Umur</th>
                             <th scope="col">Aksi</th>
                         </tr>
@@ -71,7 +122,14 @@
                 pagingType: 'full_numbers',
                 processing: true,
                 serverSide: true,
-                ajax: '{{ route('reports.kunjungan-rajal') }}',
+                ajax: {
+                    url: '{{ route('reports.kunjungan-rajal') }}',
+                    data: function(request) {
+                        request.tgl_registrasi_dari = $('input[name="tgl_registrasi_dari"]').val();
+                        request.tgl_registrasi_sampai = $('input[name="tgl_registrasi_sampai"]').val();
+                        request.penjamin = $('select[name="penjamin"]').val();
+                    }
+                },
                 columns: [
                     { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
                     { data: 'tgl_registrasi', name: 'tgl_registrasi' },
@@ -80,6 +138,7 @@
                     { data: 'kd_poli', name: 'kd_poli' },
                     { data: 'stts_daftar', name: 'stts_daftar' },
                     { data: 'status_poli', name: 'status_poli' },
+                    { data: 'kd_pj', name: 'kd_pj' },
                     {
                         data: 'umurdaftar',
                         name: 'umurdaftar',

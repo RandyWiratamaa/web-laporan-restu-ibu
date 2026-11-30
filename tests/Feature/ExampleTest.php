@@ -26,11 +26,12 @@ class ExampleTest extends TestCase
         $this->get('/dashboard')->assertRedirect('/login');
     }
 
-    public function test_dashboard_displays_the_authenticated_user_id(): void
+    public function test_dashboard_displays_the_authenticated_user_name(): void
     {
         Schema::dropIfExists('rujuk_masuk');
         Schema::dropIfExists('reg_periksa');
         Schema::dropIfExists('pasien');
+        Schema::dropIfExists('pegawai');
 
         Schema::create('pasien', function (Blueprint $table): void {
             $table->string('no_rkm_medis');
@@ -42,6 +43,10 @@ class ExampleTest extends TestCase
         });
         Schema::create('rujuk_masuk', function (Blueprint $table): void {
             $table->string('no_rawat');
+        });
+        Schema::create('pegawai', function (Blueprint $table): void {
+            $table->string('nik');
+            $table->string('nama');
         });
 
         DB::table('pasien')->insert([
@@ -56,14 +61,20 @@ class ExampleTest extends TestCase
         DB::table('rujuk_masuk')->insert([
             ['no_rawat' => 'R-001'],
         ]);
+        DB::table('pegawai')->insert([
+            'nik' => 'NIK-001',
+            'nama' => 'Nama Pegawai',
+        ]);
 
         $user = new User;
         $user->setAttribute('id_user', 'example-user');
 
-        $page = $this->actingAs($user)
+        $page = $this->withSession(['nik_pegawai' => 'NIK-001'])
+            ->actingAs($user)
             ->get('/dashboard')
             ->assertOk()
-            ->assertSee('example-user')
+            ->assertSee('Nama Pegawai')
+            ->assertDontSee('example-user')
             ->assertSee('Dashboard Administrator')
             ->assertSee('Total Kunjungan')
             ->assertSee('Rawat Jalan')
@@ -78,9 +89,17 @@ class ExampleTest extends TestCase
         $this->assertSame(1, substr_count($content, '<strong class="dashboard-stat-value">2</strong>'));
         $this->assertSame(2, substr_count($content, '<strong class="dashboard-stat-value">1</strong>'));
 
+        DB::table('pegawai')->where('nik', 'NIK-001')->update(['nama' => 'Nama Pegawai Terbaru']);
+
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Nama Pegawai Terbaru')
+            ->assertDontSee('<strong>Nama Pegawai</strong>', false);
+
         Schema::dropIfExists('rujuk_masuk');
         Schema::dropIfExists('reg_periksa');
         Schema::dropIfExists('pasien');
+        Schema::dropIfExists('pegawai');
     }
 
     public function test_referrer_report_renders_and_filters_joined_data(): void
@@ -201,6 +220,7 @@ class ExampleTest extends TestCase
         Schema::dropIfExists('reg_periksa');
         Schema::dropIfExists('pasien');
         Schema::dropIfExists('poliklinik');
+        Schema::dropIfExists('penjab');
 
         Schema::create('pasien', function (Blueprint $table): void {
             $table->string('no_rkm_medis');
@@ -211,6 +231,7 @@ class ExampleTest extends TestCase
             $table->string('no_rkm_medis');
             $table->string('no_rawat');
             $table->date('tgl_registrasi');
+            $table->string('kd_pj');
             $table->string('kd_poli');
             $table->string('stts');
             $table->string('stts_daftar');
@@ -224,26 +245,41 @@ class ExampleTest extends TestCase
             $table->string('kd_poli');
             $table->string('nm_poli');
         });
+        Schema::create('penjab', function (Blueprint $table): void {
+            $table->string('kd_pj');
+            $table->string('png_jawab');
+        });
 
         DB::table('pasien')->insert([
-            'no_rkm_medis' => 'RM-003',
-            'nm_pasien' => 'Pasien Rawat Jalan',
+            ['no_rkm_medis' => 'RM-003', 'nm_pasien' => 'Pasien Rawat Jalan'],
+            ['no_rkm_medis' => 'RM-005', 'nm_pasien' => 'Pasien Penjamin Lain'],
+            ['no_rkm_medis' => 'RM-006', 'nm_pasien' => 'Pasien Tanggal Lain'],
         ]);
         DB::table('poliklinik')->insert([
             'kd_poli' => 'POLI-01',
             'nm_poli' => 'Poli Rawat Jalan',
         ]);
+        DB::table('penjab')->insert([
+            ['kd_pj' => 'PJ-01', 'png_jawab' => 'BPJS'],
+            ['kd_pj' => 'PJ-03', 'png_jawab' => 'Asuransi Lain'],
+            ['kd_pj' => 'PJ-04', 'png_jawab' => 'Penjamin Tanpa Kunjungan'],
+        ]);
         DB::table('reg_periksa')->insert([
-            'no_rkm_medis' => 'RM-003',
-            'no_rawat' => 'R-003',
-            'tgl_registrasi' => '2025-03-01',
-            'kd_poli' => 'POLI-01',
-            'stts' => 'Sudah',
-            'stts_daftar' => 'Lama',
-            'status_lanjut' => 'Ralan',
-            'umurdaftar' => 28,
-            'sttsumur' => 'Th',
-            'status_poli' => 'Lama',
+            [
+                'no_rkm_medis' => 'RM-003', 'no_rawat' => 'R-003', 'tgl_registrasi' => '2025-03-01',
+                'kd_pj' => 'PJ-01', 'kd_poli' => 'POLI-01', 'stts' => 'Sudah', 'stts_daftar' => 'Lama',
+                'status_lanjut' => 'Ralan', 'umurdaftar' => 28, 'sttsumur' => 'Th', 'status_poli' => 'Lama',
+            ],
+            [
+                'no_rkm_medis' => 'RM-005', 'no_rawat' => 'R-005', 'tgl_registrasi' => '2025-03-01',
+                'kd_pj' => 'PJ-03', 'kd_poli' => 'POLI-01', 'stts' => 'Sudah', 'stts_daftar' => 'Lama',
+                'status_lanjut' => 'Ralan', 'umurdaftar' => 32, 'sttsumur' => 'Th', 'status_poli' => 'Lama',
+            ],
+            [
+                'no_rkm_medis' => 'RM-006', 'no_rawat' => 'R-006', 'tgl_registrasi' => '2025-03-02',
+                'kd_pj' => 'PJ-01', 'kd_poli' => 'POLI-01', 'stts' => 'Sudah', 'stts_daftar' => 'Lama',
+                'status_lanjut' => 'Ralan', 'umurdaftar' => 34, 'sttsumur' => 'Th', 'status_poli' => 'Lama',
+            ],
         ]);
 
         $user = new User;
@@ -253,6 +289,12 @@ class ExampleTest extends TestCase
             ->get(route('reports.kunjungan-rajal'))
             ->assertOk()
             ->assertSee('DASHBOARD ADMINISTRATOR / LAPORAN')
+            ->assertSee('Tanggal Registrasi')
+            ->assertSee('Semua penjamin')
+            ->assertSee('BPJS')
+            ->assertSee('Asuransi Lain')
+            ->assertDontSee('Penjamin Tanpa Kunjungan')
+            ->assertSee(route('reports.kunjungan-rajal.pdf'), false)
             ->assertSee('id="kunjungan-rajal-table"', false)
             ->assertSee('id="patient-detail-modal"', false)
             ->assertSee('data-patient-field="nm_pasien"', false)
@@ -266,8 +308,30 @@ class ExampleTest extends TestCase
             ->assertJsonPath('data.0.nm_pasien', 'Pasien Rawat Jalan')
             ->assertJsonPath('data.0.tgl_registrasi', '01 Mar 2025')
             ->assertJsonPath('data.0.kd_poli', 'Poli Rawat Jalan')
+            ->assertJsonPath('data.0.kd_pj', 'BPJS')
             ->assertJsonPath('data.0.status_lanjut', 'Ralan')
             ->assertJsonPath('data.0.status_poli', 'Lama');
+
+        $this->actingAs($user)
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('reports.kunjungan-rajal', [
+                'tgl_registrasi_dari' => '2025-03-01',
+                'tgl_registrasi_sampai' => '2025-03-01',
+                'penjamin' => 'BPJS',
+            ]))
+            ->assertOk()
+            ->assertJsonPath('data.0.nm_pasien', 'Pasien Rawat Jalan')
+            ->assertJsonCount(1, 'data');
+
+        $pdf = $this->actingAs($user)
+            ->get(route('reports.kunjungan-rajal.pdf', [
+                'tgl_registrasi_dari' => '2025-03-01',
+                'tgl_registrasi_sampai' => '2025-03-01',
+                'penjamin' => 'BPJS',
+            ]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
 
         DB::table('reg_periksa')->delete();
 
@@ -280,6 +344,7 @@ class ExampleTest extends TestCase
         Schema::dropIfExists('reg_periksa');
         Schema::dropIfExists('pasien');
         Schema::dropIfExists('poliklinik');
+        Schema::dropIfExists('penjab');
     }
 
     public function test_inpatient_visit_report_includes_patient_detail_modal(): void
@@ -287,6 +352,7 @@ class ExampleTest extends TestCase
         Schema::dropIfExists('reg_periksa');
         Schema::dropIfExists('pasien');
         Schema::dropIfExists('poliklinik');
+        Schema::dropIfExists('penjab');
 
         Schema::create('pasien', function (Blueprint $table): void {
             $table->string('no_rkm_medis');
@@ -297,11 +363,16 @@ class ExampleTest extends TestCase
             $table->string('kd_poli');
             $table->string('nm_poli');
         });
+        Schema::create('penjab', function (Blueprint $table): void {
+            $table->string('kd_pj');
+            $table->string('png_jawab');
+        });
 
         Schema::create('reg_periksa', function (Blueprint $table): void {
             $table->string('no_rkm_medis');
             $table->string('no_rawat');
             $table->date('tgl_registrasi');
+            $table->string('kd_pj');
             $table->string('kd_poli');
             $table->string('stts');
             $table->string('stts_daftar');
@@ -319,10 +390,19 @@ class ExampleTest extends TestCase
             'kd_poli' => 'POLI-02',
             'nm_poli' => 'Melati',
         ]);
+        DB::table('penjab')->insert([
+            'kd_pj' => 'PJ-02',
+            'png_jawab' => 'Asuransi',
+        ]);
+        DB::table('penjab')->insert([
+            'kd_pj' => 'PJ-05',
+            'png_jawab' => 'Penjamin Tanpa Kunjungan',
+        ]);
         DB::table('reg_periksa')->insert([
             'no_rkm_medis' => 'RM-004',
             'no_rawat' => 'R-004',
             'tgl_registrasi' => '2025-03-02',
+            'kd_pj' => 'PJ-02',
             'kd_poli' => 'POLI-02',
             'stts' => 'Sudah',
             'stts_daftar' => 'Lama',
@@ -338,6 +418,11 @@ class ExampleTest extends TestCase
         $this->actingAs($user)
             ->get(route('reports.kunjungan-ranap'))
             ->assertOk()
+            ->assertSee('Tanggal Registrasi')
+            ->assertSee('Semua penjamin')
+            ->assertSee('Asuransi')
+            ->assertDontSee('Penjamin Tanpa Kunjungan')
+            ->assertSee(route('reports.kunjungan-ranap.pdf'), false)
             ->assertSee('id="kunjungan-ranap-table"', false)
             ->assertSee('id="patient-detail-modal"', false)
             ->assertSee("$('#kunjungan-ranap-table').on('click', '.table-action'", false);
@@ -348,11 +433,33 @@ class ExampleTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.nm_pasien', 'Pasien Rawat Inap')
             ->assertJsonPath('data.0.no_rawat', 'R-004')
-            ->assertJsonPath('data.0.kd_poli', 'Melati');
+            ->assertJsonPath('data.0.kd_poli', 'Melati')
+            ->assertJsonPath('data.0.kd_pj', 'Asuransi');
+
+        $this->actingAs($user)
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->getJson(route('reports.kunjungan-ranap', [
+                'tgl_registrasi_dari' => '2025-03-02',
+                'tgl_registrasi_sampai' => '2025-03-02',
+                'penjamin' => 'Asuransi',
+            ]))
+            ->assertOk()
+            ->assertJsonPath('data.0.nm_pasien', 'Pasien Rawat Inap')
+            ->assertJsonCount(1, 'data');
+
+        $this->actingAs($user)
+            ->get(route('reports.kunjungan-ranap.pdf', [
+                'tgl_registrasi_dari' => '2025-03-02',
+                'tgl_registrasi_sampai' => '2025-03-02',
+                'penjamin' => 'Asuransi',
+            ]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
 
         Schema::dropIfExists('reg_periksa');
         Schema::dropIfExists('pasien');
         Schema::dropIfExists('poliklinik');
+        Schema::dropIfExists('penjab');
     }
 
     public function test_login_requires_id_and_password(): void
