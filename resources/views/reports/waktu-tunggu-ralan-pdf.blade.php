@@ -50,10 +50,10 @@
                     <td>{{ $report->no_rkm_medis }}</td>
                     <td>{{ \Illuminate\Support\Carbon::parse($report->tgl_registrasi)->format('d M Y') }}</td>
                     <td>{{ $report->nm_pasien }}</td>
-                    <td>{{ $report->jam_mulai }}</td>
+                    <td>{{ $report->jam_mulai }}</td>z
                     <td>{{ $report->jam_reg }}</td>
                     <td>{{ $report->jam_rawat }}</td>
-                    <td>{{ $report->waktu_tunggu_menit }}</td>
+                    <td>{{ $report->waktu_tunggu_menit }} menit</td>
                     <td>{{ $report->nm_dokter }}</td>
                 </tr>
             @empty

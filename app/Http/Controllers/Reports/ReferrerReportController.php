@@ -182,7 +182,7 @@ class ReferrerReportController extends Controller
                 ->editColumn('tgl_registrasi', fn ($row) => Carbon::parse($row->tgl_registrasi)->format('d M Y'))
                 ->filterColumn('waktu_tunggu_menit', function (Builder $query, string $keyword) {
                     $query->whereRaw(
-                        'TIMESTAMPDIFF(MINUTE, reg_periksa.jam_reg, pemeriksaan_ralan.jam_rawat) LIKE ?',
+                        $this->waktuTungguMinutesExpression().' LIKE ?',
                         ["%{$keyword}%"]
                     );
                 })
@@ -243,7 +243,7 @@ class ReferrerReportController extends Controller
                 'dokter.nm_dokter',
             ])
             ->selectSub($jadwalTerdekat, 'jam_mulai')
-            ->selectRaw('TIMESTAMPDIFF(MINUTE, reg_periksa.jam_reg, pemeriksaan_ralan.jam_rawat) as waktu_tunggu_menit')
+            ->selectRaw($this->waktuTungguMinutesExpression().' as waktu_tunggu_menit')
             ->orderByDesc('reg_periksa.tgl_registrasi');
 
         $this->applyDateRange(
@@ -254,6 +254,11 @@ class ReferrerReportController extends Controller
         );
 
         return $query;
+    }
+
+    private function waktuTungguMinutesExpression(): string
+    {
+        return "TIMESTAMPDIFF(MINUTE, CONCAT(reg_periksa.tgl_registrasi, ' ', reg_periksa.jam_reg), CONCAT(reg_periksa.tgl_registrasi, ' ', pemeriksaan_ralan.jam_rawat))";
     }
 
     public function exportKunjunganRajalPdf(Request $request): Response

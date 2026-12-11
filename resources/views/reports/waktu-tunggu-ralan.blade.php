@@ -32,7 +32,7 @@
         <div>
             <p class="eyebrow">DASHBOARD ADMINISTRATOR / LAPORAN</p>
             <h1>Laporan Waktu Tunggu Ralan</h1>
-            <p>Waktu tunggu dihitung dari jam registrasi sampai waktu pemeriksaan rawat jalan.</p>
+            <p>Waktu tunggu dalam menit dihitung dari jam pasien datang sampai jam penanganan dokter.</p>
         </div>
         <div class="welcome-decoration" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
@@ -100,7 +100,18 @@
                     { data: 'jam_mulai', name: 'jam_mulai', defaultContent: '-', orderable: false, searchable: false },
                     { data: 'jam_reg', name: 'reg_periksa.jam_reg', defaultContent: '-' },
                     { data: 'jam_rawat', name: 'pemeriksaan_ralan.jam_rawat', defaultContent: '-' },
-                    { data: 'waktu_tunggu_menit', name: 'waktu_tunggu_menit', defaultContent: '-' },
+                    {
+                        data: 'waktu_tunggu_menit',
+                        name: 'waktu_tunggu_menit',
+                        defaultContent: '-',
+                        render: function (data, type) {
+                            if (data === null || data === '') {
+                                return '-';
+                            }
+
+                            return type === 'display' ? `${data} menit` : data;
+                        }
+                    },
                     { data: 'nm_dokter', name: 'dokter.nm_dokter', defaultContent: '-' }
                 ]
             });
