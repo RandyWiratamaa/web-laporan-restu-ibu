@@ -172,6 +172,90 @@ class ReferrerReportController extends Controller
         return view('reports.kunjungan-ranap', compact('penjaminOptions'));
     }
 
+    public function waktuTungguRalan(Request $request): View|JsonResponse
+    {
+        $filters = $this->validatedKunjunganFilters($request);
+
+        if ($request->ajax()) {
+            return DataTables::of($this->buildWaktuTungguRalanQuery($filters))
+                ->addIndexColumn()
+                ->editColumn('tgl_registrasi', fn ($row) => Carbon::parse($row->tgl_registrasi)->format('d M Y'))
+                ->filterColumn('waktu_tunggu_menit', function (Builder $query, string $keyword) {
+                    $query->whereRaw(
+                        'TIMESTAMPDIFF(MINUTE, reg_periksa.jam_reg, pemeriksaan_ralan.jam_rawat) LIKE ?',
+                        ["%{$keyword}%"]
+                    );
+                })
+                ->make(true);
+        }
+
+        return view('reports.waktu-tunggu-ralan');
+    }
+
+    public function exportWaktuTungguRalanPdf(Request $request): Response
+    {
+        $filters = $this->validatedKunjunganFilters($request);
+        $reports = $this->buildWaktuTungguRalanQuery($filters)->get();
+        $range = [
+            'from' => ! empty($filters['tgl_registrasi_dari'])
+                ? Carbon::parse($filters['tgl_registrasi_dari'])->format('d M Y')
+                : null,
+            'through' => ! empty($filters['tgl_registrasi_sampai'])
+                ? Carbon::parse($filters['tgl_registrasi_sampai'])->format('d M Y')
+                : null,
+        ];
+
+        return Pdf::loadView('reports.waktu-tunggu-ralan-pdf', compact('reports', 'range'))
+            ->setPaper('a4', 'landscape')
+            ->download('laporan-waktu-tunggu-ralan.pdf');
+    }
+
+    private function buildWaktuTungguRalanQuery(array $filters): Builder
+    {
+        $jadwalTerdekat = DB::table('jadwal as jadwal_kandidat')
+            ->select('jadwal_kandidat.jam_mulai')
+            ->whereColumn('jadwal_kandidat.kd_dokter', 'reg_periksa.kd_dokter')
+            ->whereColumn('jadwal_kandidat.kd_poli', 'reg_periksa.kd_poli')
+            ->whereRaw("jadwal_kandidat.hari_kerja = CASE DAYOFWEEK(reg_periksa.tgl_registrasi)
+                WHEN 1 THEN 'AKHAD'
+                WHEN 2 THEN 'SENIN'
+                WHEN 3 THEN 'SELASA'
+                WHEN 4 THEN 'RABU'
+                WHEN 5 THEN 'KAMIS'
+                WHEN 6 THEN 'JUMAT'
+                WHEN 7 THEN 'SABTU'
+            END")
+            ->orderByRaw('ABS(TIME_TO_SEC(TIMEDIFF(jadwal_kandidat.jam_mulai, reg_periksa.jam_reg)))')
+            ->orderBy('jadwal_kandidat.jam_mulai')
+            ->limit(1);
+
+        $query = DB::table('reg_periksa')
+            ->where('reg_periksa.status_lanjut', 'Ralan')
+            ->join('pasien', 'reg_periksa.no_rkm_medis', '=', 'pasien.no_rkm_medis')
+            ->join('dokter', 'reg_periksa.kd_dokter', '=', 'dokter.kd_dokter')
+            ->join('pemeriksaan_ralan', 'reg_periksa.no_rawat', '=', 'pemeriksaan_ralan.no_rawat')
+            ->select([
+                'pasien.no_rkm_medis',
+                'reg_periksa.tgl_registrasi',
+                'pasien.nm_pasien',
+                'reg_periksa.jam_reg',
+                'pemeriksaan_ralan.jam_rawat',
+                'dokter.nm_dokter',
+            ])
+            ->selectSub($jadwalTerdekat, 'jam_mulai')
+            ->selectRaw('TIMESTAMPDIFF(MINUTE, reg_periksa.jam_reg, pemeriksaan_ralan.jam_rawat) as waktu_tunggu_menit')
+            ->orderByDesc('reg_periksa.tgl_registrasi');
+
+        $this->applyDateRange(
+            $query,
+            'reg_periksa.tgl_registrasi',
+            $filters['tgl_registrasi_dari'] ?? null,
+            $filters['tgl_registrasi_sampai'] ?? null
+        );
+
+        return $query;
+    }
+
     public function exportKunjunganRajalPdf(Request $request): Response
     {
         return $this->exportKunjunganPdf($request, 'Ralan');

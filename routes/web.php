@@ -44,6 +44,11 @@ Route::middleware('auth')->group(function () {
         ->name('reports.kunjungan-ranap');
     Route::get('/laporan-kunjungan-ranap/export-pdf', [ReferrerReportController::class, 'exportKunjunganRanapPdf'])
         ->name('reports.kunjungan-ranap.pdf');
+    // Laporan Waktu Tunggu Rawat Jalan
+    Route::get('/laporan-waktu-tunggu-ralan', [ReferrerReportController::class, 'waktuTungguRalan'])
+        ->name('reports.waktu-tunggu-ralan');
+    Route::get('/laporan-waktu-tunggu-ralan/export-pdf', [ReferrerReportController::class, 'exportWaktuTungguRalanPdf'])
+        ->name('reports.waktu-tunggu-ralan.pdf');
 
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 });

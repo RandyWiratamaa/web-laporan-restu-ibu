@@ -101,6 +101,14 @@
                         <a class="nav-submenu-item" href="{{ route('reports.kunjungan-ranap') }}" @if (request()->routeIs('reports.kunjungan-ranap')) aria-current="page" @endif>Rawat Inap</a>
                     </div>
                 </div>
+                <a
+                    class="nav-link {{ request()->routeIs('reports.waktu-tunggu-ralan') ? 'active' : '' }}"
+                    href="{{ route('reports.waktu-tunggu-ralan') }}"
+                    @if (request()->routeIs('reports.waktu-tunggu-ralan')) aria-current="page" @endif
+                >
+                    <span class="nav-icon" aria-hidden="true">04</span>
+                    <span>Laporan Waktu Tunggu Ralan</span>
+                </a>
             </nav>
 
             <div class="sidebar-bottom">
